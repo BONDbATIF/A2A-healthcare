@@ -1,0 +1,80 @@
+version: "3.9"
+
+services:
+  policy_agent:
+    build:
+      context: .
+      dockerfile: policy_agent/Dockerfile
+    container_name: policy_agent
+    environment:
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  research_agent:
+    build:
+      context: .
+      dockerfile: research_agent/Dockerfile
+    container_name: research_agent
+    environment:
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  planner_agent:
+    build:
+      context: .
+      dockerfile: planner_agent/Dockerfile
+    container_name: planner_agent
+    environment:
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    ports:
+      - "8003:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  concierge:
+    build:
+      context: .
+      dockerfile: concierge/Dockerfile
+    container_name: concierge
+    environment:
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      POLICY_AGENT_URL: http://policy_agent:8001
+      RESEARCH_AGENT_URL: http://research_agent:8002
+      PLANNER_AGENT_URL: http://planner_agent:8003
+    ports:
+      - "8000:8000"
+    depends_on:
+      policy_agent:
+        condition: service_healthy
+      research_agent:
+        condition: service_healthy
+      planner_agent:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
